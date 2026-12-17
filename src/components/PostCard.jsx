@@ -26,6 +26,7 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
     .toUpperCase();
 
   const activeReaction = REACTIONS.find((r) => r.key === post.userReaction);
+  const isMyPost = post.author === "Phạm Nguyễn Hoàng Đức";
 
   function handleMouseEnter() {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -65,7 +66,7 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
       <div className="fb-post-header">
         <div className="fb-author-wrap">
           <div className="fb-avatar-container">
-            {post.author === "Phạm Nguyễn Hoàng Đức" ? (
+            {isMyPost ? (
               <img
                 src={avatarImg}
                 alt={post.author}
@@ -97,31 +98,33 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
           </div>
         </div>
 
-        <div className="fb-post-tools">
-          <button
-            type="button"
-            className="fb-tool-btn"
-            onClick={() => {
-              setIsEditing((prev) => !prev);
-              setEditText(post.content);
-            }}
-            title="Sửa bài viết"
-          >
-            Sửa
-          </button>
-          <button
-            type="button"
-            className="fb-tool-btn danger"
-            onClick={() => {
-              if (window.confirm("Bạn chắc chắn muốn xóa bài viết này?")) {
-                onDelete(post.id);
-              }
-            }}
-            title="Xóa bài viết"
-          >
-            Xóa
-          </button>
-        </div>
+        {isMyPost && (
+          <div className="fb-post-tools">
+            <button
+              type="button"
+              className="fb-tool-btn"
+              onClick={() => {
+                setIsEditing((prev) => !prev);
+                setEditText(post.content);
+              }}
+              title="Sửa bài viết"
+            >
+              Sửa
+            </button>
+            <button
+              type="button"
+              className="fb-tool-btn danger"
+              onClick={() => {
+                if (window.confirm("Bạn chắc chắn muốn xóa bài viết này?")) {
+                  onDelete(post.id);
+                }
+              }}
+              title="Xóa bài viết"
+            >
+              Xóa
+            </button>
+          </div>
+        )}
       </div>
 
       {isEditing ? (

@@ -19,9 +19,12 @@ function CreatePost({ onAddPost }) {
     }
 
     const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(
-      now.getMinutes()
-    ).padStart(2, "0")} • Vừa xong`;
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const year = now.getFullYear();
+    const timeStr = `${hours}:${minutes} • ${day}/${month}/${year}`;
 
     const newPost = {
       id: Date.now(),
@@ -44,10 +47,10 @@ function CreatePost({ onAddPost }) {
     <form className="fb-create-card" onSubmit={handleSubmit}>
       <div className="fb-create-top">
         <img
-        src={avatarImg}
-        alt={CURRENT_USER.name}
-        className="fb-avatar-img"
-      />
+          src={avatarImg}
+          alt={CURRENT_USER.name}
+          className="fb-avatar-img"
+        />
         <div style={{ fontWeight: 600, fontSize: "15px", color: "#050505" }}>
           {CURRENT_USER.name}
         </div>
