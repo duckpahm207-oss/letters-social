@@ -7,8 +7,11 @@ const CURRENT_USER = {
   avatarColor: "#0866FF",
 };
 
+const TOPICS = ["Học tập", "Hỏi đáp", "Giải trí", "Thông báo"];
+
 function CreatePost({ onAddPost }) {
   const [content, setContent] = useState("");
+  const [topic, setTopic] = useState("Học tập");
   const [error, setError] = useState("");
 
   function handleSubmit(e) {
@@ -31,6 +34,7 @@ function CreatePost({ onAddPost }) {
       author: CURRENT_USER.name,
       avatarColor: CURRENT_USER.avatarColor,
       time: timeStr,
+      topic: topic,
       content: content.trim(),
       likes: 0,
       liked: false,
@@ -40,20 +44,36 @@ function CreatePost({ onAddPost }) {
 
     onAddPost(newPost);
     setContent("");
+    setTopic("Học tập");
     setError("");
   }
 
   return (
     <form className="fb-create-card" onSubmit={handleSubmit}>
-      <div className="fb-create-top">
-        <img
-          src={avatarImg}
-          alt={CURRENT_USER.name}
-          className="fb-avatar-img"
-        />
-        <div style={{ fontWeight: 600, fontSize: "15px", color: "#050505" }}>
-          {CURRENT_USER.name}
+      <div className="fb-create-top" style={{ justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <img
+            src={avatarImg}
+            alt={CURRENT_USER.name}
+            className="fb-avatar-img"
+          />
+          <div style={{ fontWeight: 600, fontSize: "15px", color: "#050505" }}>
+            {CURRENT_USER.name}
+          </div>
         </div>
+
+        <select
+          className="fb-topic-select"
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          title="Chọn chủ đề bài viết"
+        >
+          {TOPICS.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
       </div>
 
       <textarea

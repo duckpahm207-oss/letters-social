@@ -86,6 +86,9 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
           <div>
             <div className="fb-author-row">
               <span className="fb-author-name">{post.author}</span>
+              {post.topic && (
+                <span className="fb-topic-badge">{post.topic}</span>
+              )}
               {isTopPost && <span className="fb-top-tag">🔥 Nổi bật</span>}
             </div>
             <div className="fb-post-time">

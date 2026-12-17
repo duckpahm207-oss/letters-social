@@ -10,6 +10,7 @@ import avatarImg from "./assets/avatar.jpg";
 
 const STORAGE_KEY = "letters_social_posts_v2";
 const FRIENDS_KEY = "letters_social_friends_v2";
+const TOPICS_FILTER = ["Tất cả", "Học tập", "Hỏi đáp", "Giải trí", "Thông báo"];
 
 const initialFriends = [
   { name: "Nguyễn Minh Anh", avatarColor: "#2563eb", isFriend: true },
@@ -34,6 +35,7 @@ function App() {
   const [showFeed, setShowFeed] = useState(true);
   const [sortByLikes, setSortByLikes] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
@@ -131,11 +133,14 @@ function App() {
   const maxLikes = Math.max(...posts.map((p) => p.likes), 0);
   const onlineFriends = friendsList.filter((f) => f.isFriend);
 
-  const filteredPosts = posts.filter(
-    (post) =>
+  const filteredPosts = posts.filter((post) => {
+    const matchSearch =
       post.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      post.content.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+      post.content.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchTopic =
+      selectedTopic === "Tất cả" || post.topic === selectedTopic;
+    return matchSearch && matchTopic;
+  });
 
   const displayedPosts = sortByLikes
     ? [...filteredPosts].sort((a, b) => b.likes - a.likes)
@@ -163,10 +168,10 @@ function App() {
               title="Xem trang cá nhân"
             >
               <img
-              src={avatarImg}
-              alt="HĐ"
-              className="fb-avatar-img"
-            />
+                src={avatarImg}
+                alt="HĐ"
+                className="fb-avatar-img"
+              />
               <div>
                 <div className="fb-author-name">Phạm Nguyễn Hoàng Đức</div>
                 <div className="fb-post-time">MSSV: 501250503</div>
@@ -229,6 +234,21 @@ function App() {
                       : "Sắp xếp: Nhiều tim nhất"}
                   </button>
                 )}
+              </div>
+
+              <div className="fb-topic-filter">
+                {TOPICS_FILTER.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`fb-topic-chip ${
+                      selectedTopic === t ? "active" : ""
+                    }`}
+                    onClick={() => setSelectedTopic(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
 
               {showFeed ? (

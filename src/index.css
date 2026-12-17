@@ -1366,3 +1366,57 @@ body {
     text-align: center;
   }
 }
+/* Đăng bài & Lọc theo chủ đề */
+.fb-topic-select {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #ccd0d5;
+  background: #f0f2f5;
+  font-size: 13px;
+  font-weight: 600;
+  color: #050505;
+  cursor: pointer;
+  outline: none;
+}
+
+.fb-topic-select:focus {
+  border-color: #0866ff;
+}
+
+.fb-topic-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7f3ff;
+  color: #0866ff;
+}
+
+.fb-topic-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.fb-topic-chip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #ccd0d5;
+  background: #ffffff;
+  color: #65676b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.fb-topic-chip:hover {
+  background: #f0f2f5;
+}
+
+.fb-topic-chip.active {
+  background: #0866ff;
+  border-color: #0866ff;
+  color: #ffffff;
+}
