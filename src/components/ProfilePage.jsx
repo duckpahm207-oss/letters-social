@@ -15,7 +15,6 @@ function ProfilePage({
 
   return (
     <section className="fb-profile-page">
-      {/* Ảnh bìa & Avatar */}
       <div className="fb-profile-card">
         <div className="fb-profile-cover">
           <button

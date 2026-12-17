@@ -92,7 +92,6 @@ function Header({
           L
         </div>
 
-        {/* Nút tìm kiếm UX/UI Lucian #471 */}
         <div
           ref={btnRef}
           className={`u471-b ${isHit ? "is-hit" : ""} ${isPop ? "is-pop" : ""} ${
@@ -116,7 +115,7 @@ function Header({
             ref={inputRef}
             type="text"
             className="u471-input"
-            placeholder="Tìm trên Letters..."
+            placeholder="Tìm trên..."
             value={searchTerm}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
