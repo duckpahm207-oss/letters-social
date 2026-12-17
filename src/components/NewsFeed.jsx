@@ -1,9 +1,7 @@
 import { useEffect } from "react";
 import PostCard from "./PostCard";
 
-function NewsFeed({ posts, onLike, maxLikes }) {
-  console.log("Render NewsFeed");
-
+function NewsFeed({ posts, onReact, onDelete, onEdit, onAddComment, maxLikes }) {
   useEffect(() => {
     console.log("NewsFeed: effect setup");
     return () => console.log("NewsFeed: effect cleanup");
@@ -19,14 +17,17 @@ function NewsFeed({ posts, onLike, maxLikes }) {
       {posts.length === 0 ? (
         <div className="fb-empty-state">
           <p>Không tìm thấy bài viết nào phù hợp</p>
-          <span>Thử nhập từ khóa khác trên thanh tìm kiếm nhé.</span>
+          <span>Thử đổi từ khóa tìm kiếm nhé.</span>
         </div>
       ) : (
         posts.map((post) => (
           <PostCard
             key={post.id}
             post={post}
-            onLike={onLike}
+            onReact={onReact}
+            onDelete={onDelete}
+            onEdit={onEdit}
+            onAddComment={onAddComment}
             isTopPost={post.likes === maxLikes && maxLikes > 0}
           />
         ))

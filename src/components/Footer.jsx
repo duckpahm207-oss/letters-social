@@ -1,7 +1,7 @@
 function Footer() {
   return (
     <footer className="footer">
-      <p>Ứng dụng web (Buổi 5)</p>
+      <p>Ứng dụng web </p>
     </footer>
   );
 }
