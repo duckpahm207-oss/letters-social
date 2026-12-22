@@ -33,9 +33,11 @@ function App() {
 
   const [activeTab, setActiveTab] = useState("feed");
   const [showFeed, setShowFeed] = useState(true);
+  const [showForm, setShowForm] = useState(false); // Bài 2: Ẩn/hiện Form đăng bài
   const [sortByLikes, setSortByLikes] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả"); // Bài 4: Lọc chủ đề
+  const [likedOnly, setLikedOnly] = useState(false); // Bài 5: Lọc bài đã thích
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
@@ -57,6 +59,7 @@ function App() {
 
   function handleAddPost(newPost) {
     setPosts((prev) => [newPost, ...prev]);
+    setShowForm(false); // Tự động đóng form sau khi đăng thành công
   }
 
   function handleReact(id, reactionKey) {
@@ -129,6 +132,13 @@ function App() {
     }
   }
 
+  // Bài tập nâng cao: Xóa toàn bộ bộ lọc
+  const hasActiveFilter = selectedTopic !== "Tất cả" || likedOnly;
+  function handleClearFilters() {
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
+  }
+
   const totalLikes = posts.reduce((sum, post) => sum + post.likes, 0);
   const maxLikes = Math.max(...posts.map((p) => p.likes), 0);
   const onlineFriends = friendsList.filter((f) => f.isFriend);
@@ -139,7 +149,8 @@ function App() {
       post.content.toLowerCase().includes(searchTerm.toLowerCase());
     const matchTopic =
       selectedTopic === "Tất cả" || post.topic === selectedTopic;
-    return matchSearch && matchTopic;
+    const matchLiked = !likedOnly || Boolean(post.userReaction);
+    return matchSearch && matchTopic && matchLiked;
   });
 
   const displayedPosts = sortByLikes
@@ -210,7 +221,20 @@ function App() {
             />
           ) : (
             <>
-              <CreatePost onAddPost={handleAddPost} />
+              {/* Bài 2: Ẩn/hiện Form đăng bài */}
+              <div className="fb-form-toggle-wrap">
+                <button
+                  type="button"
+                  className={`fb-btn ${
+                    showForm ? "fb-btn-secondary" : "fb-btn-primary"
+                  }`}
+                  onClick={() => setShowForm((v) => !v)}
+                >
+                  {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+                </button>
+              </div>
+
+              {showForm && <CreatePost onAddPost={handleAddPost} />}
 
               <div className="fb-control-card">
                 <button
@@ -236,6 +260,7 @@ function App() {
                 )}
               </div>
 
+              {/* Bài 4: Lọc theo chủ đề */}
               <div className="fb-topic-filter">
                 {TOPICS_FILTER.map((t) => (
                   <button
@@ -249,6 +274,33 @@ function App() {
                     {t}
                   </button>
                 ))}
+              </div>
+
+              {/* Bài 5 & Nâng cao: Checkbox lọc bài đã thích + Đếm + Nút xóa bộ lọc */}
+              <div className="fb-filter-bar">
+                <label className="fb-liked-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={likedOnly}
+                    onChange={(e) => setLikedOnly(e.target.checked)}
+                  />
+                  <span>Chỉ xem bài đã thích</span>
+                </label>
+
+                <div className="fb-filter-right">
+                  <span className="fb-filter-count">
+                    Đang hiển thị {displayedPosts.length}/{posts.length} bài viết
+                  </span>
+                  {hasActiveFilter && (
+                    <button
+                      type="button"
+                      className="fb-clear-filter-btn"
+                      onClick={handleClearFilters}
+                    >
+                      Xóa bộ lọc
+                    </button>
+                  )}
+                </div>
               </div>
 
               {showFeed ? (

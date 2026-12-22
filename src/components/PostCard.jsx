@@ -16,6 +16,7 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(post.content);
   const [showReactions, setShowReactions] = useState(false);
+  const [expanded, setExpanded] = useState(false); // Bài 3: Xem thêm / Thu gọn
   const closeTimerRef = useRef(null);
 
   const initials = post.author
@@ -27,6 +28,7 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
 
   const activeReaction = REACTIONS.find((r) => r.key === post.userReaction);
   const isMyPost = post.author === "Phạm Nguyễn Hoàng Đức";
+  const isLongPost = post.content.length > 120;
 
   function handleMouseEnter() {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -156,7 +158,22 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
           </div>
         </div>
       ) : (
-        <p className="fb-post-content">{post.content}</p>
+        <div className="fb-post-content-wrap">
+          <p className="fb-post-content">
+            {expanded || !isLongPost
+              ? post.content
+              : post.content.slice(0, 120) + "..."}
+          </p>
+          {isLongPost && (
+            <button
+              type="button"
+              className="fb-see-more-btn"
+              onClick={() => setExpanded((v) => !v)}
+            >
+              {expanded ? "Thu gọn" : "Xem thêm"}
+            </button>
+          )}
+        </div>
       )}
 
       <div className="fb-reaction-bar">
