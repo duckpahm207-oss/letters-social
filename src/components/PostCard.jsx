@@ -10,7 +10,14 @@ const REACTIONS = [
   { key: "angry", label: "Phẫn nộ", emoji: "😡", color: "#e9710f" },
 ];
 
-function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) {
+function PostCard({
+  post,
+  onReact,
+  onDelete,
+  onEdit,
+  onAddComment,
+  isTopPost,
+}) {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [isEditing, setIsEditing] = useState(false);
@@ -159,11 +166,13 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
         </div>
       ) : (
         <div className="fb-post-content-wrap">
-          <p className="fb-post-content">
-            {expanded || !isLongPost
-              ? post.content
-              : post.content.slice(0, 120) + "..."}
-          </p>
+          {post.content && (
+            <p className="fb-post-content">
+              {expanded || !isLongPost
+                ? post.content
+                : post.content.slice(0, 120) + "..."}
+            </p>
+          )}
           {isLongPost && (
             <button
               type="button"
@@ -172,6 +181,15 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
             >
               {expanded ? "Thu gọn" : "Xem thêm"}
             </button>
+          )}
+          {post.image && (
+            <div className="fb-post-image-wrap">
+              <img
+                src={post.image}
+                alt="Ảnh bài viết"
+                className="fb-post-image"
+              />
+            </div>
           )}
         </div>
       )}
@@ -249,7 +267,7 @@ function PostCard({ post, onReact, onDelete, onEdit, onAddComment, isTopPost }) 
             onClick={(e) =>
               handleSelectReaction(
                 e,
-                activeReaction ? activeReaction.key : "like"
+                activeReaction ? activeReaction.key : "like",
               )
             }
           >

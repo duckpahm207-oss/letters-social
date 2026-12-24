@@ -6,11 +6,12 @@ import FriendsPage from "./components/FriendsPage";
 import ProfilePage from "./components/ProfilePage";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
+import { getPosts, sendPost } from "./services/postService";
 import avatarImg from "./assets/avatar.jpg";
 
-const STORAGE_KEY = "letters_social_posts_v2";
+const STORAGE_KEY = "letters_social_posts_v4";
 const FRIENDS_KEY = "letters_social_friends_v2";
-const TOPICS_FILTER = ["Tất cả", "Học tập", "Hỏi đáp", "Giải trí", "Thông báo"];
+const TOPICS_FILTER = ["Tất cả", "Học tập", "Công nghệ", "Chia sẻ", "Hỏi đáp", "Giải trí", "Thông báo"];
 
 const initialFriends = [
   { name: "Nguyễn Minh Anh", avatarColor: "#2563eb", isFriend: true },
@@ -33,11 +34,58 @@ function App() {
 
   const [activeTab, setActiveTab] = useState("feed");
   const [showFeed, setShowFeed] = useState(true);
-  const [showForm, setShowForm] = useState(false); // Bài 2: Ẩn/hiện Form đăng bài
+  const [showForm, setShowForm] = useState(false);
   const [sortByLikes, setSortByLikes] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedTopic, setSelectedTopic] = useState("Tất cả"); // Bài 4: Lọc chủ đề
-  const [likedOnly, setLikedOnly] = useState(false); // Bài 5: Lọc bài đã thích
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  const [likedOnly, setLikedOnly] = useState(false);
+
+  // State REST API (Buổi 8)
+  const [loading, setLoading] = useState(true);
+  const [reloading, setReloading] = useState(false);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+
+  // Hàm gộp bài API không trùng id
+  function mergeUniqueApiPosts(currentPosts, apiPosts) {
+    const existingIds = new Set(currentPosts.map((p) => p.id));
+    const uniqueNew = apiPosts.filter((p) => !existingIds.has(p.id));
+    return [...currentPosts, ...uniqueNew];
+  }
+
+  // GET bài viết từ API khi mở ứng dụng
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPosts() {
+      try {
+        setLoading(true);
+        setError("");
+        const apiPosts = await getPosts(controller.signal);
+        setPosts((current) => mergeUniqueApiPosts(current, apiPosts));
+      } catch (err) {
+        if (err.name !== "AbortError") setError(err.message);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    loadPosts();
+    return () => controller.abort();
+  }, []);
+
+  // Nút Tải lại từ API (Nâng cao A)
+  async function handleReloadApi() {
+    try {
+      setReloading(true);
+      setError("");
+      const apiPosts = await getPosts();
+      setPosts((current) => mergeUniqueApiPosts(current, apiPosts));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReloading(false);
+    }
+  }
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
@@ -57,9 +105,32 @@ function App() {
         : `Letters Social - ${posts.length} bài viết`;
   }, [posts.length, activeTab, friendsList]);
 
-  function handleAddPost(newPost) {
-    setPosts((prev) => [newPost, ...prev]);
-    setShowForm(false); // Tự động đóng form sau khi đăng thành công
+  // POST bài viết mới qua API (Buổi 8)
+  async function handleAddPost(newPost) {
+    try {
+      setSending(true);
+      setSendError("");
+      await sendPost(newPost);
+      const localPost = {
+        id: `local-${Date.now()}`,
+        ...newPost,
+        likes: 0,
+        liked: false,
+        userReaction: null,
+        comments: [],
+        source: "local",
+      };
+      setPosts((current) => [localPost, ...current]);
+      setShowForm(false);
+      setShowFeed(true);
+      setSelectedTopic("Tất cả");
+      setLikedOnly(false);
+    } catch (err) {
+      setSendError(err.message);
+      throw err; // Ném lỗi để CreatePost giữ nguyên nội dung Form
+    } finally {
+      setSending(false);
+    }
   }
 
   function handleReact(id, reactionKey) {
@@ -71,12 +142,14 @@ function App() {
           return {
             ...post,
             userReaction: null,
+            liked: false,
             likes: Math.max(0, post.likes - 1),
           };
         }
         return {
           ...post,
           userReaction: reactionKey,
+          liked: true,
           likes: currentReaction ? post.likes : post.likes + 1,
         };
       })
@@ -132,7 +205,6 @@ function App() {
     }
   }
 
-  // Bài tập nâng cao: Xóa toàn bộ bộ lọc
   const hasActiveFilter = selectedTopic !== "Tất cả" || likedOnly;
   function handleClearFilters() {
     setSelectedTopic("Tất cả");
@@ -143,13 +215,17 @@ function App() {
   const maxLikes = Math.max(...posts.map((p) => p.likes), 0);
   const onlineFriends = friendsList.filter((f) => f.isFriend);
 
+  // Thống kê bài API vs Cục bộ (Nâng cao C)
+  const apiCount = posts.filter((p) => String(p.id).startsWith("api-")).length;
+  const localCount = posts.length - apiCount;
+
   const filteredPosts = posts.filter((post) => {
     const matchSearch =
       post.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
       post.content.toLowerCase().includes(searchTerm.toLowerCase());
     const matchTopic =
       selectedTopic === "Tất cả" || post.topic === selectedTopic;
-    const matchLiked = !likedOnly || Boolean(post.userReaction);
+    const matchLiked = !likedOnly || Boolean(post.userReaction || post.liked);
     return matchSearch && matchTopic && matchLiked;
   });
 
@@ -178,14 +254,21 @@ function App() {
               onClick={() => setActiveTab("profile")}
               title="Xem trang cá nhân"
             >
-              <img
-                src={avatarImg}
-                alt="HĐ"
-                className="fb-avatar-img"
-              />
+              <img src={avatarImg} alt="HĐ" className="fb-avatar-img" />
               <div>
                 <div className="fb-author-name">Phạm Nguyễn Hoàng Đức</div>
                 <div className="fb-post-time">MSSV: 501250503</div>
+              </div>
+            </div>
+            <hr className="fb-divider" />
+            <div className="fb-source-stats">
+              <div>
+                <span>Bài cục bộ</span>
+                <strong>{localCount}</strong>
+              </div>
+              <div>
+                <span>Bài từ API</span>
+                <strong>{apiCount}</strong>
               </div>
             </div>
             <hr className="fb-divider" />
@@ -221,20 +304,45 @@ function App() {
             />
           ) : (
             <>
-              {/* Bài 2: Ẩn/hiện Form đăng bài */}
-              <div className="fb-form-toggle-wrap">
+              {/* Nút mở nhanh kiểu Facebook + Nút Tải lại API */}
+              <div className="fb-quick-create-card">
+                <img
+                  src={avatarImg}
+                  alt="Avatar"
+                  className="fb-avatar-img"
+                  onClick={() => setActiveTab("profile")}
+                  style={{ cursor: "pointer" }}
+                />
                 <button
                   type="button"
-                  className={`fb-btn ${
-                    showForm ? "fb-btn-secondary" : "fb-btn-primary"
-                  }`}
+                  className="fb-quick-input-btn"
                   onClick={() => setShowForm((v) => !v)}
                 >
-                  {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+                  {showForm
+                    ? "Đóng biểu mẫu đăng bài"
+                    : "Đức ơi, bạn đang nghĩ gì thế?"}
+                </button>
+                <button
+                  type="button"
+                  className="fb-btn fb-btn-secondary fb-reload-btn"
+                  onClick={handleReloadApi}
+                  disabled={reloading || loading}
+                  title="Tải lại bài viết từ REST API"
+                >
+                  {reloading ? "Đang tải..." : "↻ Tải API"}
                 </button>
               </div>
 
-              {showForm && <CreatePost onAddPost={handleAddPost} />}
+              {showForm && (
+                <div>
+                  {sendError && (
+                    <div className="fb-alert fb-alert-error" role="alert">
+                      ⚠️ {sendError}
+                    </div>
+                  )}
+                  <CreatePost onAddPost={handleAddPost} sending={sending} />
+                </div>
+              )}
 
               <div className="fb-control-card">
                 <button
@@ -260,7 +368,6 @@ function App() {
                 )}
               </div>
 
-              {/* Bài 4: Lọc theo chủ đề */}
               <div className="fb-topic-filter">
                 {TOPICS_FILTER.map((t) => (
                   <button
@@ -276,7 +383,6 @@ function App() {
                 ))}
               </div>
 
-              {/* Bài 5 & Nâng cao: Checkbox lọc bài đã thích + Đếm + Nút xóa bộ lọc */}
               <div className="fb-filter-bar">
                 <label className="fb-liked-checkbox">
                   <input
@@ -289,7 +395,7 @@ function App() {
 
                 <div className="fb-filter-right">
                   <span className="fb-filter-count">
-                    Đang hiển thị {displayedPosts.length}/{posts.length} bài viết
+                    Hiển thị {displayedPosts.length}/{posts.length} bài viết
                   </span>
                   {hasActiveFilter && (
                     <button
@@ -302,6 +408,26 @@ function App() {
                   )}
                 </div>
               </div>
+
+              {error && (
+                <div className="fb-alert fb-alert-error" role="alert">
+                  ⚠️ {error}. Ứng dụng đang tiếp tục hiển thị dữ liệu cục bộ.
+                </div>
+              )}
+
+              {loading && (
+                <div className="fb-skeleton-card" role="status">
+                  <div className="fb-skeleton-head">
+                    <div className="fb-skeleton-avatar" />
+                    <div className="fb-skeleton-lines">
+                      <div className="fb-skeleton-line short" />
+                      <div className="fb-skeleton-line tiny" />
+                    </div>
+                  </div>
+                  <div className="fb-skeleton-line" />
+                  <div className="fb-skeleton-line medium" />
+                </div>
+              )}
 
               {showFeed ? (
                 <NewsFeed
